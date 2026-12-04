@@ -1,0 +1,151 @@
+# Builds the Microsoft Store MSIX package of PassKeel (tags vX.Y.Z) or Keel (tags keel-A.B.C.D)
+# from the setup.exe already attached to the release, and attaches the .msix to that release.
+# It never builds the apps. See README.md > "Microsoft Store packages (MSIX)".
+name: MSIX
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (vX.Y.Z for PassKeel, keel-A.B.C.D for Keel)
+        required: true
+        type: string
+      upload:
+        description: Attach the .msix to the release (off = workflow artifact only)
+        required: false
+        type: boolean
+        default: true
+      msix_version:
+        description: Override the MSIX version (a.b.c.0); empty = the standard mapping
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: msix-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      UPLOAD: ${{ github.event_name == 'release' || inputs.upload }}
+      MSIX_VERSION: ${{ inputs.msix_version }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Product from tag
+        id: tag
+        run: |
+          if ($env:TAG -match '^v\d+\.\d+\.\d+$') { $p = 'PassKeel'; $v = $env:TAG.Substring(1) }
+          elseif ($env:TAG -match '^keel-\d+\.\d+\.\d+\.\d+$') { $p = 'Keel'; $v = $env:TAG.Substring(5) }
+          else {
+            "Tag ``$env:TAG`` is not a PassKeel (vX.Y.Z) or Keel (keel-A.B.C.D) release: no MSIX built." >> $env:GITHUB_STEP_SUMMARY
+            'skip=true' >> $env:GITHUB_OUTPUT; exit 0
+          }
+          "skip=false" >> $env:GITHUB_OUTPUT
+          "product=$p" >> $env:GITHUB_OUTPUT
+          "setup=$p-$v-setup.exe" >> $env:GITHUB_OUTPUT
+
+      # Scripts and assets come from the default branch: release tags may point at older commits.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.tag.outputs.skip != 'true'
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Download the setup
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          SETUP: ${{ steps.tag.outputs.setup }}
+        run: |
+          New-Item -ItemType Directory -Force dl | Out-Null
+          gh release download $env:TAG -R $env:REPO -D dl -p $env:SETUP -p "$env:SETUP.sha256"
+          if ($LASTEXITCODE) { throw "release $env:TAG has no $env:SETUP" }
+          $setup = Join-Path dl $env:SETUP
+          if (Test-Path "$setup.sha256") {
+            $want = ((Get-Content -Raw "$setup.sha256").Trim() -split '\s+')[0].ToLower()
+            $got = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+            if ($want -ne $got) { throw "sha256 mismatch for $env:SETUP" }
+            Write-Host "sha256 ok $got"
+          } else { Write-Warning "no $env:SETUP.sha256 on the release" }
+
+      - name: Build the MSIX
+        id: msix
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          SETUP: ${{ steps.tag.outputs.setup }}
+          PRODUCT: ${{ steps.tag.outputs.product }}
+          PK_ID: ${{ vars.PK_MSIX_IDENTITY_NAME }}
+          PK_PUB: ${{ vars.PK_MSIX_PUBLISHER }}
+          PK_DISPLAY: ${{ vars.PK_MSIX_PUBLISHER_DISPLAY }}
+          KEEL_ID: ${{ vars.KEEL_MSIX_IDENTITY_NAME }}
+          KEEL_PUB: ${{ vars.KEEL_MSIX_PUBLISHER }}
+          KEEL_DISPLAY: ${{ vars.KEEL_MSIX_PUBLISHER_DISPLAY }}
+        run: |
+          if ($env:PRODUCT -eq 'PassKeel') { $id = $env:PK_ID; $pub = $env:PK_PUB; $disp = $env:PK_DISPLAY }
+          else { $id = $env:KEEL_ID; $pub = $env:KEEL_PUB; $disp = $env:KEEL_DISPLAY }
+          ./msix/build-msix.ps1 -Tag $env:TAG -Setup (Join-Path dl $env:SETUP) -OutDir out `
+            -IdentityName "$id" -Publisher "$pub" -PublisherDisplayName "$disp" -MsixVersion "$env:MSIX_VERSION" `
+            -Work (Join-Path $env:RUNNER_TEMP 'msix-work')
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.tag.outputs.skip != 'true'
+        with:
+          name: ${{ steps.msix.outputs.name }}
+          path: ${{ steps.msix.outputs.msix }}
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Attach to the release
+        if: steps.tag.outputs.skip != 'true' && env.UPLOAD == 'true'
+        env:
+          MSIX: ${{ steps.msix.outputs.msix }}
+        run: |
+          gh release upload $env:TAG $env:MSIX -R $env:REPO --clobber
+          if ($LASTEXITCODE) { throw 'gh release upload failed' }
+
+      - name: Summary
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          O_NAME: ${{ steps.msix.outputs.name }}
+          O_SHA: ${{ steps.msix.outputs.sha256 }}
+          O_SIZE: ${{ steps.msix.outputs.size }}
+          O_FILES: ${{ steps.msix.outputs.files }}
+          O_TEST: ${{ steps.msix.outputs.test }}
+          O_VERSION: ${{ steps.msix.outputs.version }}
+          O_ID: ${{ steps.msix.outputs.identity }}
+          O_PUB: ${{ steps.msix.outputs.publisher }}
+          PRODUCT: ${{ steps.tag.outputs.product }}
+        run: |
+          $pre = if ($env:PRODUCT -eq 'PassKeel') { 'PK' } else { 'KEEL' }
+          $s = @(
+            "### $env:O_NAME"
+            ''
+            "| | |"
+            "|---|---|"
+            "| Release | ``$env:TAG`` |"
+            "| MSIX version | ``$env:O_VERSION`` |"
+            "| Identity | ``$env:O_ID`` / ``$env:O_PUB`` |"
+            "| Size | $([long]$env:O_SIZE) bytes, $env:O_FILES files |"
+            "| SHA-256 | ``$env:O_SHA`` |"
+            "| Attached to release | $env:UPLOAD |"
+            ''
+          )
+          if ($env:O_TEST -eq 'true') {
+            $s += "> **Partner Center values missing:** repository variables ``${pre}_MSIX_IDENTITY_NAME`` and ``${pre}_MSIX_PUBLISHER`` are not set, so this is a local-test package (placeholder identity, ``-test.msix``). Partner Center will reject it. Set the variables (Settings > Secrets and variables > Actions > Variables) and re-run."
+          } else {
+            $s += 'Unsigned Store upload package: upload it in Partner Center (the Store signs it).'
+          }
+          $s -join "`n" >> $env:GITHUB_STEP_SUMMARY

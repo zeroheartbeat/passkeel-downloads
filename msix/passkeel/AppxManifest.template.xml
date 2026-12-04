@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  PassKeel MSIX manifest for the Microsoft Store (DESIGN.md D555). The tokens in braces are filled in by
+  msix/build-msix.ps1 (passkeel-downloads) from the Partner Center product identity:
+  {IDENTITY_NAME} = Package/Identity/Name, {PUBLISHER} = Package/Identity/Publisher (CN=...),
+  {PUBLISHER_DISPLAY_NAME} = Package/Properties/PublisherDisplayName, {VERSION} = a.b.c.0.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop rescap">
+  <Identity Name="{IDENTITY_NAME}" Publisher="{PUBLISHER}" Version="{VERSION}" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>PassKeel</DisplayName>
+    <PublisherDisplayName>{PUBLISHER_DISPLAY_NAME}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>One browser for each account: isolated browser profiles with their own cookies, fingerprint and proxy.</Description>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Applications>
+    <Application Id="PassKeel" Executable="passkeel.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="PassKeel"
+        Description="One browser for each account."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png" Square310x310Logo="Assets\Square310x310Logo.png" ShortName="PassKeel" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#0b1530" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- The background service starts at sign-in (the setup's per-user Run key, D39, can't be used from a package). -->
+        <desktop:Extension Category="windows.startupTask" Executable="passkeel-agent.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="PassKeelAgent" Enabled="true" DisplayName="PassKeel background service" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <Capability Name="internetClientServer" />
+    <Capability Name="privateNetworkClientServer" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

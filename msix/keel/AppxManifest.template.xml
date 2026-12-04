@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Keel MSIX manifest for the Microsoft Store (from keel-dev tools/win_installer/msix-keel.ps1).
+  msix/build-msix.ps1 fills in the tokens: {IDENTITY_NAME} = Package/Identity/Name,
+  {PUBLISHER} = Package/Identity/Publisher (CN=...), {PUBLISHER_DISPLAY_NAME} =
+  Package/Properties/PublisherDisplayName (Partner Center > Product identity), {VERSION} = a.b.c.0.
+-->
+
+
