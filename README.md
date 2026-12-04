@@ -69,6 +69,11 @@ or with the GitHub CLI:
 gh variable set PK_MSIX_IDENTITY_NAME -R zeroheartbeat/passkeel-downloads -b "<value>"
 ```
 
+These are set (4 Dec 2026). **The publisher display name in the manifest must equal Partner
+Center's publisher display name exactly** (Account settings > Legal info > Publisher display
+name), or the Store rejects the upload: both must read `Vanguard Systems Group LLC`. If Partner
+Center's name changes, update the two `_DISPLAY` variables to match and re-run.
+
 The display-name variables are optional (default `Vanguard Systems Group LLC`). Until the
 identity name and publisher are set, the workflow still builds the package, but with a local test
 identity (`VanguardSystemsGroup.PassKeelTest` / `CN=PassKeel MSIX Test`, `KeelBrowser.LocalTest` /
