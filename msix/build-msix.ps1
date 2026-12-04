@@ -109,6 +109,8 @@ New-Item -ItemType Directory -Force (Join-Path $stage 'Assets') | Out-Null
 Copy-Item (Join-Path $pdir 'Assets\*.png') (Join-Path $stage 'Assets')
 $esc = { param($s) [Security.SecurityElement]::Escape($s) }
 $m = Get-Content -Raw (Join-Path $pdir 'AppxManifest.template.xml')
+# The template's comments document the tokens; the package manifest carries none.
+$m = [regex]::Replace($m, '(?s)\s*<!--.*?-->', '')
 $m = $m.Replace('{IDENTITY_NAME}', (& $esc $IdentityName)).Replace('{PUBLISHER}', (& $esc $Publisher)).
     Replace('{PUBLISHER_DISPLAY_NAME}', (& $esc $PublisherDisplayName)).Replace('{VERSION}', $mapped)
 if ($m -match '\{[A-Z_]+\}') { throw "unfilled token $($Matches[0]) in the manifest" }
