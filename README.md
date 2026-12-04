@@ -12,7 +12,7 @@ release is published, and attaches it to that release:
 
 | Tag | Package |
 |---|---|
-| `v2.1.1` | `PassKeel-2.1.1-x64.msix` |
+| `v2.1.2` | `PassKeel-2.1.2-x64.msix` |
 | `keel-160.0.8180.0` | `Keel-160.0.8180.0-x64.msix` |
 
 ### How it works
@@ -30,6 +30,17 @@ updater or installer binaries.
 The package is **unsigned**: Partner Center signs packages uploaded to the Store. The workflow run's
 summary shows the file name, version, identity, size and SHA-256; the `.msix` is also kept as a
 workflow artifact for 30 days.
+
+### PassKeel's data folder (no AppData virtualization)
+
+PassKeel keeps everything in the real `%LOCALAPPDATA%\PassKeel` (shared with the setup build and
+kept on uninstall). From 2.1.2 the manifest excludes that folder from MSIX write virtualization
+(`virtualization:FileSystemWriteVirtualization` on Windows build 20348 and later) and turns
+file-system write virtualization off on older Windows 10 (`desktop6:FileSystemWriteVirtualization`),
+both under the `unvirtualizedResources` restricted capability (Partner Center asks for a
+justification). Registry virtualization stays on. PassKeel 2.1.2 moves what 2.1.1 wrote to the
+package's private `LocalCache\Local\PassKeel` back into the real folder at its first start
+(passkeel-dev DESIGN.md D583).
 
 ### Version mapping
 
