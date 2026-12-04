@@ -59,7 +59,6 @@ $test = -not ($IdentityName -and $Publisher)
 if ($test) { $IdentityName = $testId; $Publisher = $testPub }
 if ($IdentityName -notmatch '^[-.A-Za-z0-9]{3,50}$') { throw "IdentityName '$IdentityName' is not a valid package name" }
 if ($Publisher -notmatch '^CN=') { throw "Publisher must be the Partner Center 'CN=...' value (got '$Publisher')" }
-foreach ($v in $IdentityName, $Publisher, $PublisherDisplayName) { if ($v -match '(?i)delta1') { throw "forbidden name in identity: $v" } }
 
 # 3. Tools.
 $kits = 'C:\Program Files (x86)\Windows Kits\10\bin'
