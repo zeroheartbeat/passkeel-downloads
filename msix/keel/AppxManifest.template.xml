@@ -15,7 +15,7 @@
   IgnorableNamespaces="uap uap3 uap10 desktop rescap">
   <Identity Name="{IDENTITY_NAME}" Publisher="{PUBLISHER}" Version="{VERSION}" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>Keel</DisplayName>
+    <DisplayName>Keel Browser</DisplayName>
     <PublisherDisplayName>{PUBLISHER_DISPLAY_NAME}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <Description>Keel is a fast, private web browser built on Chromium.</Description>
@@ -28,7 +28,7 @@
   </Resources>
   <Applications>
     <Application Id="Keel" Executable="chrome.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Keel" Description="Keel web browser"
+      <uap:VisualElements DisplayName="Keel Browser" Description="Keel web browser"
           BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square310x310Logo="Assets\Square310x310Logo.png" Square71x71Logo="Assets\SmallTile.png" ShortName="Keel">
           <uap:ShowNameOnTiles>
