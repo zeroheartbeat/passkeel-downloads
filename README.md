@@ -31,16 +31,16 @@ The package is **unsigned**: Partner Center signs packages uploaded to the Store
 summary shows the file name, version, identity, size and SHA-256; the `.msix` is also kept as a
 workflow artifact for 30 days.
 
-### PassKeel's data folder (no AppData virtualization)
+### PassKeel's data folder (AppData virtualization on, from 2.1.4)
 
-PassKeel keeps everything in the real `%LOCALAPPDATA%\PassKeel` (shared with the setup build and
-kept on uninstall). From 2.1.2 the manifest excludes that folder from MSIX write virtualization
-(`virtualization:FileSystemWriteVirtualization` on Windows build 20348 and later) and turns
-file-system write virtualization off on older Windows 10 (`desktop6:FileSystemWriteVirtualization`),
-both under the `unvirtualizedResources` restricted capability (Partner Center asks for a
-justification). Registry virtualization stays on. PassKeel 2.1.2 moves what 2.1.1 wrote to the
-package's private `LocalCache\Local\PassKeel` back into the real folder at its first start
-(passkeel-dev DESIGN.md D583).
+2.1.2 and 2.1.3 turned MSIX write virtualization off for `%LOCALAPPDATA%\PassKeel`
+(`desktop6:` / `virtualization:FileSystemWriteVirtualization`) under the `unvirtualizedResources`
+restricted capability. That capability sends a submission to manual review, which held 2.1.3 in
+certification for days, so from 2.1.4 the manifest leaves virtualization on and declares only
+`runFullTrust`. The packaged app sees the real folder and the package's private
+`LocalCache\Local\PassKeel` as one; the private copy is removed on uninstall or reset. The agent's
+D583 merge runs only for a package whose manifest turns virtualization off again
+(passkeel-dev DESIGN.md D583, D624).
 
 ### Version mapping
 
