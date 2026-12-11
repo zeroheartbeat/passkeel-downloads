@@ -9,10 +9,8 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
-  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
-  xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap desktop desktop6 virtualization rescap">
+  IgnorableNamespaces="uap desktop rescap">
   <Identity Name="{IDENTITY_NAME}" Publisher="{PUBLISHER}" Version="{VERSION}" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>PassKeel</DisplayName>
@@ -20,18 +18,11 @@
     <Logo>Assets\StoreLogo.png</Logo>
     <Description>One browser for each account: isolated browser profiles with their own cookies, fingerprint and proxy.</Description>
     <!--
-      D583: PassKeel's data folder is the real %LOCALAPPDATA%\PassKeel, shared with the setup build
-      and kept on uninstall. Windows before build 20348 knows only the desktop6 switch (file-system
-      write virtualization off for the whole package); newer Windows uses the virtualization element,
-      which takes precedence there, and excludes only that folder. Registry virtualization stays on.
-      Both need the unvirtualizedResources capability.
+      D624 (2.1.4): no unvirtualizedResources (a restricted capability: manual review held 2.1.3 in
+      certification for days). AppData write virtualization stays on; the app sees the real
+      %LOCALAPPDATA%\PassKeel and its private copy as one folder. D583's switches come back with a
+      later release; the agent's merge runs only for a package that has them.
     -->
-    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
-    <virtualization:FileSystemWriteVirtualization>
-      <virtualization:ExcludedDirectories>
-        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\PassKeel</virtualization:ExcludedDirectory>
-      </virtualization:ExcludedDirectories>
-    </virtualization:FileSystemWriteVirtualization>
   </Properties>
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
@@ -63,6 +54,5 @@
     <Capability Name="internetClientServer" />
     <Capability Name="privateNetworkClientServer" />
     <rescap:Capability Name="runFullTrust" />
-    <rescap:Capability Name="unvirtualizedResources" />
   </Capabilities>
 </Package>
